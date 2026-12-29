@@ -50,6 +50,17 @@ Unofficial bring-up project for Xiaomi Redmi S2 / Redmi Y2 (codename: `ysl`).
 - Audited commit: `fdf01d5df3b0a36b904ab43afd1f2cd0d81f3d17`
 - Contains generated vendor makefiles and proprietary payload. Android 17 compatibility and blob provenance are not yet verified; do not import it as-is.
 
+#### Vendor audit findings
+
+- The audited commit message explicitly says the blobs were updated from **daisy V11.0.20.0.QDLMIXM**; the commit is dated July 2021. This is an old donor baseline, not a vendor package built for Android 17.
+- The proprietary tree contains 1,358 files (about 364 MB of Git blob data). The generated copy list places 1,180 entries in `vendor`, 104 in `system_ext`, 33 in `system`, and 12 in `product`.
+- The payload includes Qualcomm radio/IMS components (`qcrild`, IMS daemons, QtiTelephonyService, IMS framework libraries), camera stack/configuration, audio calibration, Bluetooth, GNSS, sensors, thermal and Wi-Fi components. These are essential device functions and must be checked as a connected dependency set, not copied selectively by filename alone.
+- The vendor payload contains two GNSS HIDL manifest fragments: Android GNSS `@1.1`/`@2.1` and Qualcomm GNSS `@1.2` through `@4.0`. The inspected vendor tree does not provide a complete device-wide VINTF manifest by itself.
+- `BoardConfigVendor.mk` is effectively empty; `Android.mk` is only a generated wrapper. The generated `Android.bp` declares several prebuilt libraries and apps, but does not establish Android 17 compatibility.
+- The generated makefile copies substantial legacy proprietary content into `system` and `system_ext`. Android 17 build rules, linker namespaces, VINTF requirements, service availability, and ELF dependencies still need validation.
+- No verified VNDK compatibility declaration or complete compatibility result was established from this repository audit. The user's reported installed VNDK 28 must be confirmed from the actual device/vendor image and evaluated separately against the Android 17 platform.
+- **Decision:** keep this repository as a blob inventory/reference candidate only. Do not import the whole tree into the LOS 24 build yet. Next audit should identify the exact installed vendor image/build, inspect its VINTF and properties, then compare ELF dependencies and service interfaces against the Android 17 platform.
+
 ### Rejected as a direct common-tree donor
 
 - [LineageOS/android_device_xiaomi_mithorium-common](https://github.com/LineageOS/android_device_xiaomi_mithorium-common/tree/lineage-24.0) is on LineageOS 24, but its board config targets **MSM8937**, kernel `msm8937`, and vendor path `mithorium-common`.
@@ -62,6 +73,7 @@ The initial repository/branch audit found no `lineage-24.0` branch for the YSL d
 ## Bring-up stages
 
 - [x] Initial inventory of candidate YSL device tree, common tree, kernel, and vendor repositories.
+- [x] First static audit of the YSL vendor candidate and its blob provenance.
 - [ ] Audit Android 17 framework requirements against YSL's Android 15 device configuration and proprietary blobs.
 - [ ] Confirm installed vendor/VNDK compatibility and actual dynamic-retrofit partition layout.
 - [ ] Establish the minimal device configuration and build environment.
@@ -77,4 +89,4 @@ The initial repository/branch audit found no `lineage-24.0` branch for the YSL d
 
 ## Status
 
-Initial source audit recorded. No device trees, vendor files, kernel sources, or ROM sources have been imported into this repository yet.
+Initial source audit and first static vendor audit recorded. No device trees, vendor files, kernel sources, or ROM sources have been imported into this repository yet.
